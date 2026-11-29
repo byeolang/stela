@@ -95,3 +95,9 @@ code_coverage.info
 stela-codebase-by-repomix.md
 .codex
 .codex-repro/
+
+# release packaging (by_package)
+CPackConfig.cmake
+CPackSourceConfig.cmake
+_CPack_Packages/
+build/package/
