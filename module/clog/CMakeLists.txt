@@ -9,7 +9,7 @@ FetchContent_Declare(
     indep_dep
     SOURCE_SUBDIR build
     GIT_REPOSITORY https://github.com/byeolang/indep/
-    GIT_TAG 53b03c00e01c01bf000cd428e3e3f1a21e19d0c9)
+    GIT_TAG v0.1.2)
 FetchContent_MakeAvailable(indep_dep)
 
 set(moduleName "clog")
