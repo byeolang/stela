@@ -18,7 +18,7 @@ namespace by {
      *  @section usage Usage
      *  @code
      *      defStela root("root");
-     *      root.add(new strStela("byeol", "name"));
+     *      root.put(new strStela("byeol", "name"));
      *  @endcode
      */
     class _nout defStela: public stela {

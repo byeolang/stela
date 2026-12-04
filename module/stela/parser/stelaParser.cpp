@@ -161,7 +161,7 @@ namespace by {
         WHEN_NUL(s).err("s is nul").ret(new defStela());
         WHEN_NUL(stmt).err("stmt is nul").ret(s);
 
-        s->add(stmt);
+        s->put(stmt);
         return s;
     }
 
@@ -193,10 +193,10 @@ namespace by {
     }
 
     void me::_addElem(stela& arr, stela& elem) {
-        // elements arrive nameless: add() would key them all on "" and each would
+        // elements arrive nameless: put() would key them all on "" and each would
         // overwrite the last.
         elem.setName(std::to_string(arr.len()));
-        arr.add(elem);
+        arr.put(elem);
     }
 
     stela* me::onDefOrigin(const std::string& name, stela& blk) {

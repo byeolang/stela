@@ -53,23 +53,23 @@ TEST_F(stelaTest, verStelaRejectsAMalformedVersion) {
     ASSERT_THROW(verStela(""), std::invalid_argument);
 }
 
-TEST_F(stelaTest, addOverwritesChildWithSameName) {
+TEST_F(stelaTest, putOverwritesChildWithSameName) {
     // stela's strong-ref tstr only takes ownership of heap instances, so real
     // usage (mirrored by stelaParser) always adds `new`-allocated children.
     defStela root("root");
-    root.add(new strStela("first", "key"));
+    root.put(new strStela("first", "key"));
     ASSERT_EQ(root.len(), (ncnt) 1);
     ASSERT_STREQ(root["key"].asStr().c_str(), "first");
 
-    // second add() with the same name must replace the first — not silently drop.
-    root.add(new strStela("second", "key"));
+    // second put() with the same name must replace the first — not silently drop.
+    root.put(new strStela("second", "key"));
     ASSERT_EQ(root.len(), (ncnt) 1);
     ASSERT_STREQ(root["key"].asStr().c_str(), "second");
 
     // batch overload (initializer_list) shares the same insert_or_assign path,
     // so duplicates within one batch also collapse to the last one.
     defStela batch("batch");
-    batch.add({new strStela("one", "k"), new strStela("two", "k")});
+    batch.put({new strStela("one", "k"), new strStela("two", "k")});
     ASSERT_EQ(batch.len(), (ncnt) 1);
     ASSERT_STREQ(batch["k"].asStr().c_str(), "two");
 }

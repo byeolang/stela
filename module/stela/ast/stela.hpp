@@ -102,21 +102,10 @@ namespace by {
         nbool has(const std::string& name) const;
         nbool has(const std::string* it) const BY_SIDE_FUNC(has);
 
-        /**
-         * @brief Adds a stela object as a child.
-         * @param it The stela object to add as a child.
-         */
-        void add(const stela& it);
-        /**
-         * @brief Adds a stela object as a child.
-         * @param it Pointer to the stela object to add as a child.
-         */
-        void add(const stela* it) BY_SIDE_FUNC(add);
-        /**
-         * @brief Adds multiple stela objects from an initializer list as children.
-         * @param subs An initializer list of stela pointers to add as children.
-         */
-        void add(std::initializer_list<stela*> subs);
+        /** @brief Adds it as a child, replacing any child of the same name in place. */
+        void put(const stela& it);
+        void put(const stela* it) BY_SIDE_FUNC(put);
+        void put(std::initializer_list<stela*> subs);
         void del(const stela& it);
         void del(const stela* it) BY_SIDE_FUNC(del);
         void del(const std::string& name);

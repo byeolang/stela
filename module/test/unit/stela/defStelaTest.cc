@@ -92,8 +92,8 @@ TEST_F(defStelaTest, handBuiltBlockWritesAsDefSyntax) {
     // The parentless block represents the whole document without a `def root` line.
     defStela root("root");
     defStela* group = new defStela("group");
-    group->add(new strStela("alice", "member"));
-    root.add(group);
+    group->put(new strStela("alice", "member"));
+    root.put(group);
 
     const string written = stelaWriter().write(root);
 
@@ -157,8 +157,8 @@ TEST_F(defStelaTest, aNestedBlockNamedRootIsStillWritten) {
     // The parent binding determines rootness, regardless of the block's name.
     defStela unit("root");
     defStela* inner = new defStela("root");
-    inner->add(new strStela("byeol", "name"));
-    unit.add(inner);
+    inner->put(new strStela("byeol", "name"));
+    unit.put(inner);
 
     ASSERT_EQ(stelaWriter().write(unit), "def root\n    name := \"byeol\"\n");
 }
@@ -167,8 +167,8 @@ TEST_F(defStelaTest, writerRejectsANonRootStela) {
     enablesZone logs(false);
     defStela root("root");
     defStela* group = new defStela("group");
-    group->add(new strStela("alice", "member"));
-    root.add(group);
+    group->put(new strStela("alice", "member"));
+    root.put(group);
 
     ASSERT_TRUE(stelaWriter().write(*group).empty());
 }

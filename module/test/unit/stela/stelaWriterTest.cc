@@ -30,7 +30,7 @@ TEST_F(stelaWriterTest, rejectsParentlessValuesAndArrays) {
     enablesZone logs(false);
     numStela value(1, "count");
     arrStela array;
-    array.add(new numStela(1, "0"));
+    array.put(new numStela(1, "0"));
 
     stelaWriter writer;
     ASSERT_TRUE(writer.write(value).empty());
@@ -41,7 +41,7 @@ TEST_F(stelaWriterTest, rejectedFileWritePreservesExistingFile) {
     enablesZone logs(false);
     defStela root("root");
     defStela* group = new defStela("group");
-    root.add(group);
+    root.put(group);
     numStela value(1, "count");
     arrStela array;
 
@@ -285,17 +285,17 @@ TEST_F(stelaWriterTest, commentSurvivesValueEdit) {
 
     numStela* edited = new numStela(2, "size");
     edited->setComment(size.getComment());
-    root->add(edited);
+    root->put(edited);
 
     ASSERT_EQ(stelaWriter().write(*root), "size := 2 # bytes\n"); // just an empty blank before `#` token.
 }
 
-TEST_F(stelaWriterTest, addDropsTheReplacedComment) {
-    // add() puts back exactly what it was handed. losing the comment is the contract.
+TEST_F(stelaWriterTest, putDropsTheReplacedComment) {
+    // put() keeps exactly what it was handed. losing the comment is the contract.
     tstr<stela> root = stelaParser().parse("size := 1  # bytes\n");
     ASSERT_TRUE(root);
 
-    root->add(new numStela(2, "size"));
+    root->put(new numStela(2, "size"));
     ASSERT_EQ(stelaWriter().write(*root), "size := 2\n");
 }
 

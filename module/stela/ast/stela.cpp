@@ -11,7 +11,7 @@ namespace by {
     BY(DEF_ME(stela), DEF_VISIT())
 
     me::stela(std::initializer_list<me*> subs, const std::string& name, const std::string& comment): me(name, comment) {
-        add(subs);
+        put(subs);
     }
 
     me::stela(const me& rhs, const std::string& name, const std::string& comment):
@@ -49,14 +49,14 @@ namespace by {
 
     nbool me::has(const std::string& name) const { return !_subs.find(name).isEnd(); }
 
-    void me::add(const stela& new1) {
+    void me::put(const stela& new1) {
         _subs.insert(new1.getName(), tstr<me>(new1));
         new1._parent.bind(this);
     }
 
-    void me::add(std::initializer_list<stela*> subs) {
+    void me::put(std::initializer_list<stela*> subs) {
         for(auto e: subs)
-            add(*e);
+            put(*e);
     }
 
     void me::del(const stela& it) { del(it.getName()); }
