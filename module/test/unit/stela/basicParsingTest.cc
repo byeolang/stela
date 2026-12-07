@@ -1,4 +1,5 @@
 #include "test/byeolTest.hpp"
+#include "clog/enablesZone.hpp"
 
 using namespace by;
 using namespace std;
@@ -455,4 +456,37 @@ TEST_F(basicParsing, testOutOfRangeValueReadsAsZero) {
 TEST_F(basicParsing, testNonNumericValueReadsAsZero) {
     numStela word("hello", "word");
     ASSERT_EQ(word.asInt(), 0);
+}
+
+TEST_F(basicParsing, testOneLineDefSeparatesWithComma) {
+    tstr<stela> root = stelaParser().parse("def p: arch := \"x64\", os := \"linux\"\nb := 1\n");
+    ASSERT_TRUE(root);
+
+    stela& p = root->sub("p");
+    ASSERT_EQ(p.len(), 2);
+    ASSERT_STREQ(p.sub("arch").asStr().c_str(), "x64");
+    ASSERT_STREQ(p.sub("os").asStr().c_str(), "linux");
+    ASSERT_EQ(root->sub("b").asInt(), 1);
+}
+
+TEST_F(basicParsing, testOneLineDefEndsWithNestedDef) {
+    tstr<stela> root = stelaParser().parse("def p: a := 1, def q: b := 2\n");
+    ASSERT_TRUE(root);
+
+    ASSERT_EQ(root->sub("p").sub("a").asInt(), 1);
+    ASSERT_EQ(root->sub("p").sub("q").sub("b").asInt(), 2);
+}
+
+TEST_F(basicParsing, testOneLineDefRejectsSemicolon) {
+    enablesZone logs(false);
+    ASSERT_FALSE(stelaParser().parse("def p: a := 1; b := 2\n"));
+}
+
+TEST_F(basicParsing, testEmptyOneLineDef) {
+    tstr<stela> root = stelaParser().parse("def p:\nb := 1\n");
+    ASSERT_TRUE(root);
+
+    ASSERT_TRUE(root->sub("p").isExist());
+    ASSERT_EQ(root->sub("p").len(), 0);
+    ASSERT_EQ(root->sub("b").asInt(), 1);
 }
