@@ -1,4 +1,5 @@
 #include "test/byeolTest.hpp"
+#include "clog/enablesZone.hpp"
 #include <sstream>
 
 using namespace std;
@@ -164,4 +165,33 @@ TEST_F(arrStelaTest, missingChildDoesNotInsertPhantom) {
     ASSERT_FALSE(root->sub("nope").isExist());
     ASSERT_FALSE(root->has("nope"));
     ASSERT_EQ(root->len(), 1);
+}
+
+TEST_F(arrStelaTest, trailingCommaLetsTheBraceCloseOnItsOwnLine) {
+    tstr<stela> root = stelaParser().parse(R"SRC(
+def pkg
+    deps := {
+        1,
+        2,
+    }
+    name := "stela"
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& pkg = root->sub("pkg");
+    ASSERT_EQ(pkg.sub("deps").len(), 2);
+    ASSERT_EQ(pkg.sub("deps").sub(1).asInt(), 2);
+    ASSERT_STREQ(pkg.sub("name").asStr().c_str(), "stela");
+}
+
+TEST_F(arrStelaTest, trailingCommaOnOneLine) {
+    tstr<stela> root = stelaParser().parse("deps := {1, 2,}\n");
+    ASSERT_TRUE(root);
+    ASSERT_EQ(root->sub("deps").len(), 2);
+    ASSERT_STREQ(stelaWriter().write(*root).c_str(), "deps := {1, 2}\n");
+}
+
+TEST_F(arrStelaTest, loneCommaIsNotAnArray) {
+    enablesZone logs(false);
+    ASSERT_FALSE(stelaParser().parse("deps := {,}\n"));
 }
