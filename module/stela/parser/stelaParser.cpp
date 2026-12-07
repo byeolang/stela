@@ -192,6 +192,17 @@ namespace by {
         return &arr;
     }
 
+    stela* me::onDefArrayField(stela& arr, stela& field) {
+        defStela* last = arr.sub(arr.len() - 1).cast<defStela>();
+        if(!last) {
+            report("a field in an array needs `def:` before it");
+            return &arr;
+        }
+
+        last->put(field);
+        return &arr;
+    }
+
     void me::_addElem(stela& arr, stela& elem) {
         // elements arrive nameless: put() would key them all on "" and each would
         // overwrite the last.

@@ -54,9 +54,11 @@ namespace by {
         nbool onVisit(const stelaVisitInfo& i, strStela& it) override;
         nbool onVisit(const stelaVisitInfo& i, arrStela& it) override;
         nbool onVisit(const stelaVisitInfo& i, emptyStela& it) override;
+        void onLeave(const stelaVisitInfo& i, defStela& it) override;
         void onLeave(const stelaVisitInfo& i, arrStela& it) override;
 
     private:
+        nbool _isInline(const stela* parent);
         std::string _indent(nint depth);
         std::stringstream& _open(const stelaVisitInfo& i, stela& it);
         std::string _close(const stelaVisitInfo& i, stela& it);
