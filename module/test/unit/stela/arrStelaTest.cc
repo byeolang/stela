@@ -195,3 +195,74 @@ TEST_F(arrStelaTest, loneCommaIsNotAnArray) {
     enablesZone logs(false);
     ASSERT_FALSE(stelaParser().parse("deps := {,}\n"));
 }
+
+TEST_F(arrStelaTest, anonymousDefsMakeAListOfObjects) {
+    tstr<stela> root = stelaParser().parse(R"SRC(
+platforms := {
+    def: arch := "x64", os := "linux",
+    def: arch := "arm64", os := "macos",
+}
+name := "byeol"
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& platforms = root->sub("platforms");
+    ASSERT_EQ(platforms.len(), 2);
+    ASSERT_EQ(platforms.sub(0).len(), 2);
+    ASSERT_STREQ(platforms.sub(0).sub("os").asStr().c_str(), "linux");
+    ASSERT_STREQ(platforms.sub(1).sub("arch").asStr().c_str(), "arm64");
+    ASSERT_STREQ(root->sub("name").asStr().c_str(), "byeol");
+}
+
+TEST_F(arrStelaTest, anonymousDefsNestThroughArrays) {
+    tstr<stela> root = stelaParser().parse(R"SRC(
+toolchains := {
+    def: ver := 0.2.13, platforms := {
+        def: arch := "x64", os := "linux",
+        def: arch := "arm64", os := "macos",
+    },
+    def: ver := 0.2.14, platforms := {},
+}
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& toolchains = root->sub("toolchains");
+    ASSERT_EQ(toolchains.len(), 2);
+    const verStela& ver = toolchains.sub(0).sub("ver").cast<verStela>() OR_ASSERT(ver);
+    ASSERT_TRUE(ver == verStela(0, 2, 13));
+    ASSERT_STREQ(toolchains.sub(0).sub("platforms").sub(1).sub("os").asStr().c_str(), "macos");
+    ASSERT_EQ(toolchains.sub(1).sub("platforms").len(), 0);
+}
+
+TEST_F(arrStelaTest, emptyAnonymousDef) {
+    tstr<stela> root = stelaParser().parse("objs := {def:, def: a := 1}\n");
+    ASSERT_TRUE(root);
+
+    ASSERT_EQ(root->sub("objs").len(), 2);
+    ASSERT_EQ(root->sub("objs").sub(0).len(), 0);
+    ASSERT_EQ(root->sub("objs").sub(1).sub("a").asInt(), 1);
+}
+
+TEST_F(arrStelaTest, anonymousDefIsOnlyAnArrayElement) {
+    enablesZone logs(false);
+    // a field with no `def:` to belong to.
+    ASSERT_FALSE(stelaParser().parse("objs := {1, a := 2}\n"));
+    ASSERT_FALSE(stelaParser().parse("objs := {{1}, a := 2}\n"));
+    // a named def has nothing to be found by inside an array, and vice versa.
+    ASSERT_FALSE(stelaParser().parse("objs := {def p: a := 1}\n"));
+    ASSERT_FALSE(stelaParser().parse("def: a := 1\n"));
+    ASSERT_FALSE(stelaParser().parse("objs := {def: a := 1; b := 2}\n"));
+}
+
+TEST_F(arrStelaTest, writeAnonymousDefsInline) {
+    const std::string script = "objs := {def: a := 1, b := \"x\", def:, def: c := {1, 2}, d := {def: e := 3}}\n";
+    tstr<stela> root = stelaParser().parse(script);
+    ASSERT_TRUE(root);
+
+    std::string written = stelaWriter().write(*root);
+    ASSERT_EQ(written, script);
+
+    tstr<stela> reparsed = stelaParser().parse(written);
+    ASSERT_TRUE(reparsed);
+    ASSERT_EQ(stelaWriter().write(*reparsed), written);
+}

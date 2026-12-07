@@ -199,6 +199,7 @@ namespace by {
         stela* onDefArray(stela& elem);
         stela* onDefArrayElem(stela& elem);
         stela* onDefArrayElem(stela& arr, stela& elems);
+        stela* onDefArrayField(stela& arr, stela& field);
         //          file:
         stela* onCompilationUnit(stela* root);
 

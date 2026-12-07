@@ -230,8 +230,15 @@ access: type { $$ = $1; }
 
 //              container:
 tuple-item: expr-inline { $$ = $1; }
+          | DEF ':' def-prop-inline { $$ = PS.onDefBlock($3); }
+          | DEF ':' { $$ = PS.onDefBlock(); }
 tuple-items: tuple-item { $$ = PS.onDefArrayElem(*$1); }
            | tuple-items ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
+           // a field rather than an element: it joins the `def:` just before it.
+           | tuple-items ',' def-prop-inline {
+                tstr<stela> fieldLife($3);
+                $$ = PS.onDefArrayField(*$1, *fieldLife);
+            }
 def-array-value: '{' tuple-items '}' { $$ = PS.onDefArray(*$2); }
                | '{' tuple-items ',' '}' { $$ = PS.onDefArray(*$2); }
                | '{' '}' { $$ = PS.onDefArray(); }
