@@ -233,6 +233,7 @@ tuple-item: expr-inline { $$ = $1; }
 tuple-items: tuple-item { $$ = PS.onDefArrayElem(*$1); }
            | tuple-items ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
 def-array-value: '{' tuple-items '}' { $$ = PS.onDefArray(*$2); }
+               | '{' tuple-items ',' '}' { $$ = PS.onDefArray(*$2); }
                | '{' '}' { $$ = PS.onDefArray(); }
 
 compilation-unit: defblock { $$ = PS.onCompilationUnit($1); }
