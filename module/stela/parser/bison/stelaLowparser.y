@@ -173,10 +173,10 @@ expr-inline: expr-inline5 { $$ = $1; }
 indentDefBlock: NEWLINE INDENT defblock DEDENT { $$ = $3; }
               | ':' def-stmt-chain NEWLINE { $$ = $2; }
               | ':' def-expr-compound { $$ = PS.onDefBlock($2); }
-              | ':' def-stmt-chain ';' def-expr-compound {
+              | ':' def-stmt-chain ',' def-expr-compound {
                 tstr<stela> exprLife($4);
                 $$ = PS.onDefBlock($2, exprLife.get());
-            } | ':' ';' NEWLINE { $$ = PS.onDefBlock(); }
+            } | ':' NEWLINE { $$ = PS.onDefBlock(); }
 
 defblock: def-stmt { $$ = PS.onDefBlock($1); }
         | defblock def-stmt {
@@ -196,7 +196,7 @@ def-stmt: def-expr-inline NEWLINE { $$ = $1; }
 
 //      access:
 def-stmt-chain: def-expr-inline { $$ = PS.onDefBlock($1); }
-              | def-stmt-chain ';' def-expr-inline {
+              | def-stmt-chain ',' def-expr-inline {
                 tstr<stela> lifeItem($3);
                 $$ = PS.onDefBlock($1, lifeItem.get());
             }
