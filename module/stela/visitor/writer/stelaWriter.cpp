@@ -41,7 +41,7 @@ namespace by {
 
     nbool me::onVisit(const stelaVisitInfo& i, defStela& it) {
         WHEN(it.isRoot()) .ret(true); // writer need to omit `def` keyword for root element.
-        if(_isInline(i.parent)) {
+        if(_isElem(i.parent)) {
             _ss << (it.len() ? "def: " : "def:");
             return true;
         }
@@ -51,8 +51,10 @@ namespace by {
     }
 
     void me::onLeave(const stelaVisitInfo& i, defStela& it) {
+        WHEN(!_isElem(i.parent)) .ret();
+
         // an anonymous def closes like any other element, but only once its fields are out.
-        if(_isInline(i.parent)) _ss << _close(i, it);
+        _ss << _close(i, it);
     }
 
     nbool me::onVisit(const stelaVisitInfo& i, valStela& it) {
@@ -83,14 +85,14 @@ namespace by {
     std::stringstream& me::_open(const stelaVisitInfo& i, stela& it) {
         // an element has no name of its own: a comma separates it from the previous one.
         WHEN(i.parent TO(template cast<arrStela>())) .ret(_ss); // if `it` is a element of an array,
-        if(!_isInline(i.parent)) _ss << _indent(i.depth);
+        if(!_isElem(i.parent)) _ss << _indent(i.depth);
 
         _ss << it.getName() << " := ";
         return _ss;
     }
 
     std::string me::_close(const stelaVisitInfo& i, stela& it) {
-        if(_isInline(i.parent)) {
+        if(_isElem(i.parent)) {
             WHEN(it.getComment().empty()) .ret(i.isLast() ? "" : ", ");
 
             std::string comma = i.isLast() ? "" : ",";
@@ -100,10 +102,10 @@ namespace by {
         return _comment(it, false) + "\n";
     }
 
-    nbool me::_isInline(const stela* parent) {
+    nbool me::_isElem(const stela* parent) {
         // everything inside an array is written on the array's line, fields of a `def:` included.
         for(; parent; parent = parent->getParent())
-            if(parent->cast<arrStela>()) return true;
+            WHEN(parent->cast<arrStela>()) .ret(true);
         return false;
     }
 
