@@ -193,13 +193,12 @@ namespace by {
     }
 
     stela* me::onDefArrayField(stela& arr, stela& field) {
-        defStela* last = arr.sub(arr.len() - 1).cast<defStela>();
-        if(!last) {
+        defStela& last = arr.sub(arr.len() - 1).cast<defStela>() OR_DO {
             report("a field in an array needs `def:` before it");
             return &arr;
         }
 
-        last->put(field);
+        last.put(field);
         return &arr;
     }
 

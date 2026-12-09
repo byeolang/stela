@@ -51,8 +51,10 @@ namespace by {
     }
 
     void me::onLeave(const stelaVisitInfo& i, defStela& it) {
+        WHEN(!_isInline(i.parent)) .ret();
+
         // an anonymous def closes like any other element, but only once its fields are out.
-        if(_isInline(i.parent)) _ss << _close(i, it);
+        _ss << _close(i, it);
     }
 
     nbool me::onVisit(const stelaVisitInfo& i, valStela& it) {
@@ -103,7 +105,7 @@ namespace by {
     nbool me::_isInline(const stela* parent) {
         // everything inside an array is written on the array's line, fields of a `def:` included.
         for(; parent; parent = parent->getParent())
-            if(parent->cast<arrStela>()) return true;
+            WHEN(parent->cast<arrStela>()) .ret(true);
         return false;
     }
 
