@@ -135,7 +135,7 @@
 //          value:
 %type <asStela> def-prop-inline def-prop-value
 //          obj:
-%type <asStela> def-obj def-obj-default
+%type <asStela> def-obj def-obj-default def-obj-anonymous
 //              container:
 %type <asStela> def-array-value
 
@@ -224,14 +224,16 @@ def-obj-default: DEF NAME indentDefBlock {
                 $$ = PS.onDefOrigin(std::string(*$2), *$3);
                 delete $2;
              }
+// only an array element can go without a name: elsewhere nothing could find it.
+def-obj-anonymous: DEF ':' def-prop-inline { $$ = PS.onDefBlock($3); }
+                 | DEF ':' { $$ = PS.onDefBlock(); }
 
 //  access:
 access: type { $$ = $1; }
 
 //              container:
 tuple-item: expr-inline { $$ = $1; }
-          | DEF ':' def-prop-inline { $$ = PS.onDefBlock($3); }
-          | DEF ':' { $$ = PS.onDefBlock(); }
+          | def-obj-anonymous { $$ = $1; }
 tuple-items: tuple-item { $$ = PS.onDefArrayElem(*$1); }
            | tuple-items ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
            // a field rather than an element: it joins the `def:` just before it.
