@@ -49,7 +49,8 @@ namespace by {
             return true;
         }
 
-        _ss << _indent(i.depth) << "def " << it.getName() << _close(i, it);
+        // a def with nothing inside needs the colon: `def a` alone does not parse.
+        _ss << _indent(i.depth) << "def " << it.getName() << (it.len() ? "" : ":") << _close(i, it);
         return true;
     }
 

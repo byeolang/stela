@@ -26,6 +26,13 @@ TEST_F(stelaWriterTest, parsedNestedBlocksKeepTheirSyntax) {
     ASSERT_EQ((*reparsed)["outer"]["inner"]["name"].asStr(), "byeol");
 }
 
+TEST_F(stelaWriterTest, emptyDefKeepsItsColon) {
+    const string script = "def outer\n    def inner:\n    name := 1\n";
+    tstr<stela> root = stelaParser().parse(script);
+    ASSERT_TRUE(root);
+    ASSERT_EQ(stelaWriter().write(*root), script);
+}
+
 TEST_F(stelaWriterTest, rejectsParentlessValuesAndArrays) {
     enablesZone logs(false);
     numStela value(1, "count");
