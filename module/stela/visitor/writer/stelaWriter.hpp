@@ -58,7 +58,15 @@ namespace by {
         void onLeave(const stelaVisitInfo& i, arrStela& it) override;
 
     private:
-        nbool _isElem(const stela* parent);
+        /// where a node is written, decided by what holds it.
+        enum mode {
+            NORMAL, // a line of its own in a block
+            INLINE, // part of an array written on one line
+            ROW,    // an element of an array written one element per line
+        };
+
+        mode _modeOf(const stela* parent);
+        nbool _isFlat(const stela& it);
         std::string _indent(nint depth);
         std::stringstream& _open(const stelaVisitInfo& i, stela& it);
         std::string _close(const stelaVisitInfo& i, stela& it);

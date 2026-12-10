@@ -309,6 +309,113 @@ TEST_F(arrStelaTest, writeNamedDefInsideAnonymousDef) {
     ASSERT_EQ(stelaWriter().write(*root), script);
 }
 
+TEST_F(arrStelaTest, blockDefsMakeElements) {
+    // a newline and indentation in place of the colon, as for any def.
+    tstr<stela> root = stelaParser().parse(R"SRC(objs := {
+    def
+        a := 1
+        def inner
+            y := 2
+        z := 3
+    def
+        b := 2
+}
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& objs = root->sub("objs");
+    ASSERT_EQ(objs.len(), 2);
+    // the indentation tells where `z` belongs, which one line cannot.
+    stela& first = objs.sub(0);
+    ASSERT_EQ(first.len(), 3);
+    ASSERT_EQ(first.sub("inner").len(), 1);
+    ASSERT_EQ(first.sub("z").asInt(), 3);
+    ASSERT_EQ(objs.sub(1).sub("b").asInt(), 2);
+}
+
+TEST_F(arrStelaTest, blockDefsInsideAnIndentedDef) {
+    tstr<stela> root = stelaParser().parse(R"SRC(def pack
+    objs := {
+        def
+            a := 1
+        def
+            b := 2
+    }
+    after := 3
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& pack = root->sub("pack");
+    ASSERT_EQ(pack.sub("objs").len(), 2);
+    ASSERT_EQ(pack.sub("after").asInt(), 3);
+}
+
+TEST_F(arrStelaTest, blockDefsMixWithOtherElements) {
+    // a block ends its element as a comma does: what follows needs none.
+    tstr<stela> root = stelaParser().parse(R"SRC(objs := {
+    def
+        a := 1
+    5,
+    def: b := 2,
+    def
+        c := 3
+    7,
+}
+)SRC");
+    ASSERT_TRUE(root);
+
+    stela& objs = root->sub("objs");
+    ASSERT_EQ(objs.len(), 5);
+    ASSERT_EQ(objs.sub(1).asInt(), 5);
+    ASSERT_EQ(objs.sub(2).sub("b").asInt(), 2);
+    ASSERT_EQ(objs.sub(3).sub("c").asInt(), 3);
+    ASSERT_EQ(objs.sub(4).asInt(), 7);
+}
+
+TEST_F(arrStelaTest, blockDefTakesNoFieldAfterIt) {
+    enablesZone logs(false);
+    // the block is closed: a field after it has no `def:` to join.
+    ASSERT_FALSE(stelaParser().parse("objs := {\n    def\n        a := 1\n    , x := 1\n}\n"));
+    ASSERT_FALSE(stelaParser().parse("objs := {def\n    a := 1\n, x := 1}\n"));
+}
+
+TEST_F(arrStelaTest, writeBlockDefsWhereOneLineCannotHoldThem) {
+    const std::string script = R"SRC(toolchains := {
+    def
+        ver := 0.2.13.0
+        def x64_linux
+            url := "a"
+        def arm64_macos
+            url := "b"
+    5,
+    def: ver := 0.2.12.0, def x64_linux: url := "c",
+    {
+        def
+            x := 1
+            def p:
+            y := 2
+    },
+}
+schemaVer := 1
+)SRC";
+    tstr<stela> root = stelaParser().parse(script);
+    ASSERT_TRUE(root);
+    stela& first = root->sub("toolchains").sub(0);
+    ASSERT_EQ(first.sub("arm64_macos").sub("url").asStr(), "b");
+    ASSERT_EQ(root->sub("toolchains").sub(3).sub(0).sub("y").asInt(), 2);
+
+    std::string written = stelaWriter().write(*root);
+    ASSERT_EQ(written, script);
+}
+
+TEST_F(arrStelaTest, writeOneLineDefsStayOnOneLine) {
+    // a def nested last is still one line: only what would be read back differently goes to blocks.
+    tstr<stela> root =
+        stelaParser().parse("objs := {\n    def\n        a := 1\n        def p\n            q := 2\n}\n");
+    ASSERT_TRUE(root);
+    ASSERT_EQ(stelaWriter().write(*root), "objs := {def: a := 1, def p: q := 2}\n");
+}
+
 TEST_F(arrStelaTest, writeAnonymousDefsInline) {
     const std::string script = "objs := {def: a := 1, b := \"x\", def:, def: c := {1, 2}, d := {def: e := 3}}\n";
     tstr<stela> root = stelaParser().parse(script);

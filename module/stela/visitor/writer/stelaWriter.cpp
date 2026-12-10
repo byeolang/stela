@@ -41,23 +41,35 @@ namespace by {
 
     nbool me::onVisit(const stelaVisitInfo& i, defStela& it) {
         WHEN(it.isRoot()) .ret(true); // writer need to omit `def` keyword for root element.
-        if(_isElem(i.parent)) {
-            // only an element itself goes without a name: a def nested in it keeps one.
-            if(!i.parent->cast<arrStela>()) _ss << "def " << it.getName() << ":";
-            else _ss << "def:";
-            if(it.len()) _ss << " ";
-            return true;
+        nbool isElem = i.parent->cast<arrStela>();
+        switch(_modeOf(i.parent)) {
+            case NORMAL:
+                // a def with nothing inside needs the colon: `def a` alone does not parse.
+                _ss << _indent(i.depth) << "def " << it.getName() << (it.len() ? "" : ":") << _close(i, it);
+                return true;
+            case ROW:
+                _ss << _indent(i.depth);
+                if(_isFlat(it)) break;
+
+                // the block form, for what one line cannot hold: its fields follow on their own lines.
+                _ss << "def" << _comment(it, false) << "\n";
+                return true;
+            case INLINE: break;
         }
 
-        // a def with nothing inside needs the colon: `def a` alone does not parse.
-        _ss << _indent(i.depth) << "def " << it.getName() << (it.len() ? "" : ":") << _close(i, it);
+        // only an element itself goes without a name: a def nested in it keeps one.
+        if(isElem) _ss << "def:";
+        else _ss << "def " << it.getName() << ":";
+        if(it.len()) _ss << " ";
         return true;
     }
 
     void me::onLeave(const stelaVisitInfo& i, defStela& it) {
-        WHEN(!_isElem(i.parent)) .ret();
+        WHEN(it.isRoot()) .ret();
+        mode m = _modeOf(i.parent);
+        WHEN(m == NORMAL || (m == ROW && !_isFlat(it))) .ret();
 
-        // an anonymous def closes like any other element, but only once its fields are out.
+        // a one-line def closes like any other element, but only once its fields are out.
         _ss << _close(i, it);
     }
 
@@ -72,7 +84,7 @@ namespace by {
     }
 
     nbool me::onVisit(const stelaVisitInfo& i, arrStela& it) {
-        _open(i, it) << "{";
+        _open(i, it) << (_isFlat(it) ? "{" : "{\n");
         return true;
     }
 
@@ -84,33 +96,59 @@ namespace by {
         return true;
     }
 
-    void me::onLeave(const stelaVisitInfo& i, arrStela& it) { _ss << "}" << _close(i, it); }
+    void me::onLeave(const stelaVisitInfo& i, arrStela& it) {
+        if(!_isFlat(it)) _ss << _indent(i.depth);
+        _ss << "}" << _close(i, it);
+    }
 
     std::stringstream& me::_open(const stelaVisitInfo& i, stela& it) {
+        mode m = _modeOf(i.parent);
+        if(m != INLINE) _ss << _indent(i.depth);
         // an element has no name of its own: a comma separates it from the previous one.
-        WHEN(i.parent TO(template cast<arrStela>())) .ret(_ss); // if `it` is a element of an array,
-        if(!_isElem(i.parent)) _ss << _indent(i.depth);
+        WHEN(i.parent TO(template cast<arrStela>())) .ret(_ss);
 
         _ss << it.getName() << " := ";
         return _ss;
     }
 
     std::string me::_close(const stelaVisitInfo& i, stela& it) {
-        if(_isElem(i.parent)) {
-            WHEN(it.getComment().empty()) .ret(i.isLast() ? "" : ", ");
+        switch(_modeOf(i.parent)) {
+            case INLINE: {
+                WHEN(it.getComment().empty()) .ret(i.isLast() ? "" : ", ");
 
-            std::string comma = i.isLast() ? "" : ",";
-            return comma + _comment(it, true);
+                std::string comma = i.isLast() ? "" : ",";
+                return comma + _comment(it, true);
+            }
+            // every row ends with a comma, which lets the next line go on with the array.
+            case ROW: return "," + _comment(it, false) + "\n";
+            case NORMAL: break;
         }
-
         return _comment(it, false) + "\n";
     }
 
-    nbool me::_isElem(const stela* parent) {
-        // everything inside an array is written on the array's line, fields of a `def:` included.
-        for(; parent; parent = parent->getParent())
-            WHEN(parent->cast<arrStela>()) .ret(true);
-        return false;
+    me::mode me::_modeOf(const stela* parent) {
+        WHEN_NUL(parent).ret(NORMAL);
+        const arrStela* arr = parent->cast<arrStela>();
+        WHEN(arr) .ret(_isFlat(*arr) ? INLINE : ROW);
+
+        // fields of a def follow how the def itself is written.
+        switch(_modeOf(parent->getParent())) {
+            case INLINE: return INLINE;
+            case ROW: return _isFlat(*parent) ? INLINE : NORMAL;
+            case NORMAL: break;
+        }
+        return NORMAL;
+    }
+
+    nbool me::_isFlat(const stela& it) {
+        // a field after a nested def would join that def once read back, and so would a second one.
+        nbool isDef = it.cast<defStela>();
+        for(ncnt n = 0; n < it.len(); n++) {
+            const stela& sub = it.sub(n);
+            WHEN(isDef && sub.cast<defStela>() && n != it.len() - 1) .ret(false);
+            WHEN(!_isFlat(sub)) .ret(false);
+        }
+        return true;
     }
 
     std::string me::_indent(nint depth) {

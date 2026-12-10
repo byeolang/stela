@@ -124,10 +124,10 @@
 //      stmt:
 %type <asStela> def-stmt
 //      block:
-%type <asStela> indentDefBlock defblock
+%type <asStela> indentDefBlock indentBlock defblock
 %type <asStela> def-stmt-chain
 //      tuple:
-%type <asStela> tuple-items tuple-item
+%type <asStela> tuple-items tuple-items-inline tuple-items-block tuple-item
 //      type:
 %type <asStela> access type
 //  keyword:
@@ -135,7 +135,7 @@
 //          value:
 %type <asStela> def-prop-inline def-prop-value
 //          obj:
-%type <asStela> def-obj def-obj-default def-obj-anonymous def-obj-inline
+%type <asStela> def-obj def-obj-default def-obj-anonymous def-obj-anonymous-block def-obj-inline
 //              container:
 %type <asStela> def-array-value
 
@@ -170,13 +170,16 @@ expr-inline5: unary { $$ = $1; }
             | unary DOUBLE_DOT unary { /*TODO:*/ }
 expr-inline: expr-inline5 { $$ = $1; }
 
-indentDefBlock: NEWLINE INDENT defblock DEDENT { $$ = $3; }
+indentDefBlock: indentBlock { $$ = $1; }
               | ':' def-stmt-chain NEWLINE { $$ = $2; }
               | ':' def-expr-compound { $$ = PS.onDefBlock($2); }
               | ':' def-stmt-chain ',' def-expr-compound {
                 tstr<stela> exprLife($4);
                 $$ = PS.onDefBlock($2, exprLife.get());
             } | ':' NEWLINE { $$ = PS.onDefBlock(); }
+
+// split from indentDefBlock: its one-line forms end at NEWLINE, but a `def:` in an array ends at ','.
+indentBlock: NEWLINE INDENT defblock DEDENT { $$ = $3; }
 
 defblock: def-stmt { $$ = PS.onDefBlock($1); }
         | defblock def-stmt {
@@ -228,6 +231,7 @@ def-obj-default: DEF NAME indentDefBlock {
 def-obj-anonymous: DEF ':' def-prop-inline { $$ = PS.onDefBlock($3); }
                  | DEF ':' def-obj-inline { $$ = PS.onDefBlock($3); }
                  | DEF ':' { $$ = PS.onDefBlock(); }
+def-obj-anonymous-block: DEF indentBlock { $$ = $2; }
 // a one-line def inside an array: no NEWLINE ends it there, so later fields join it by
 // onDefArrayField.
 def-obj-inline: DEF NAME ':' def-prop-inline {
@@ -247,18 +251,28 @@ access: type { $$ = $1; }
 //              container:
 tuple-item: expr-inline { $$ = $1; }
           | def-obj-anonymous { $$ = $1; }
-tuple-items: tuple-item { $$ = PS.onDefArrayElem(*$1); }
-           | tuple-items ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
-           // a field rather than an element: it joins the `def:` just before it.
-           | tuple-items ',' def-prop-inline {
-                tstr<stela> fieldLife($3);
-                $$ = PS.onDefArrayField(*$1, *fieldLife);
-            } | tuple-items ',' def-obj-inline {
-                tstr<stela> fieldLife($3);
-                $$ = PS.onDefArrayField(*$1, *fieldLife);
-            }
+tuple-items: tuple-items-inline { $$ = $1; }
+           | tuple-items-block { $$ = $1; }
+tuple-items-inline: tuple-item { $$ = PS.onDefArrayElem(*$1); }
+                  | tuple-items-inline ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
+                  | tuple-items-block ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
+                  // a block ends its element as a comma would.
+                  | tuple-items-block tuple-item { $$ = PS.onDefArrayElem(*$1, *$2); }
+                  // a field rather than an element: it joins the `def:` just before it.
+                  | tuple-items-inline ',' def-prop-inline {
+                    tstr<stela> fieldLife($3);
+                    $$ = PS.onDefArrayField(*$1, *fieldLife);
+                } | tuple-items-inline ',' def-obj-inline {
+                    tstr<stela> fieldLife($3);
+                    $$ = PS.onDefArrayField(*$1, *fieldLife);
+                }
+tuple-items-block: def-obj-anonymous-block { $$ = PS.onDefArrayElem(*$1); }
+                 | tuple-items-inline ',' def-obj-anonymous-block { $$ = PS.onDefArrayElem(*$1, *$3); }
+                 | tuple-items-block ',' def-obj-anonymous-block { $$ = PS.onDefArrayElem(*$1, *$3); }
+                 | tuple-items-block def-obj-anonymous-block { $$ = PS.onDefArrayElem(*$1, *$2); }
 def-array-value: '{' tuple-items '}' { $$ = PS.onDefArray(*$2); }
-               | '{' tuple-items ',' '}' { $$ = PS.onDefArray(*$2); }
+               | '{' tuple-items-inline ',' '}' { $$ = PS.onDefArray(*$2); }
+               | '{' tuple-items-block ',' '}' { $$ = PS.onDefArray(*$2); }
                | '{' '}' { $$ = PS.onDefArray(); }
 
 compilation-unit: defblock { $$ = PS.onCompilationUnit($1); }
