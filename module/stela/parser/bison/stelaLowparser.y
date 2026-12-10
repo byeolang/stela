@@ -135,7 +135,7 @@
 //          value:
 %type <asStela> def-prop-inline def-prop-value
 //          obj:
-%type <asStela> def-obj def-obj-default def-obj-anonymous
+%type <asStela> def-obj def-obj-default def-obj-anonymous def-obj-inline
 //              container:
 %type <asStela> def-array-value
 
@@ -226,7 +226,20 @@ def-obj-default: DEF NAME indentDefBlock {
              }
 // only an array element can go without a name: elsewhere nothing could find it.
 def-obj-anonymous: DEF ':' def-prop-inline { $$ = PS.onDefBlock($3); }
+                 | DEF ':' def-obj-inline { $$ = PS.onDefBlock($3); }
                  | DEF ':' { $$ = PS.onDefBlock(); }
+// a one-line def inside an array: no NEWLINE ends it there, so later fields join it by
+// onDefArrayField.
+def-obj-inline: DEF NAME ':' def-prop-inline {
+                $$ = PS.onDefOrigin(std::string(*$2), *PS.onDefBlock($4));
+                delete $2;
+            } | DEF NAME ':' def-obj-inline {
+                $$ = PS.onDefOrigin(std::string(*$2), *PS.onDefBlock($4));
+                delete $2;
+            } | DEF NAME ':' {
+                $$ = PS.onDefOrigin(std::string(*$2), *PS.onDefBlock());
+                delete $2;
+            }
 
 //  access:
 access: type { $$ = $1; }
@@ -238,6 +251,9 @@ tuple-items: tuple-item { $$ = PS.onDefArrayElem(*$1); }
            | tuple-items ',' tuple-item { $$ = PS.onDefArrayElem(*$1, *$3); }
            // a field rather than an element: it joins the `def:` just before it.
            | tuple-items ',' def-prop-inline {
+                tstr<stela> fieldLife($3);
+                $$ = PS.onDefArrayField(*$1, *fieldLife);
+            } | tuple-items ',' def-obj-inline {
                 tstr<stela> fieldLife($3);
                 $$ = PS.onDefArrayField(*$1, *fieldLife);
             }

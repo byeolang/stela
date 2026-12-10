@@ -254,6 +254,61 @@ TEST_F(arrStelaTest, anonymousDefIsOnlyAnArrayElement) {
     ASSERT_FALSE(stelaParser().parse("objs := {def: a := 1; b := 2}\n"));
 }
 
+TEST_F(arrStelaTest, namedDefInsideAnonymousDefTakesTheFieldsAfterIt) {
+    tstr<stela> root = stelaParser().parse("objs := {def: a := 1, def inner: y := 2, z := 3, def: b := 4, 5}\n");
+    ASSERT_TRUE(root);
+
+    stela& objs = root->sub("objs");
+    ASSERT_EQ(objs.len(), 3);
+    stela& first = objs.sub(0);
+    ASSERT_EQ(first.len(), 2);
+    ASSERT_EQ(first.sub("a").asInt(), 1);
+    // the nearest def gets `z`, as an else goes to the nearest if.
+    stela& inner = first.sub("inner");
+    ASSERT_TRUE(inner.cast<defStela>());
+    ASSERT_EQ(inner.len(), 2);
+    ASSERT_EQ(inner.sub("z").asInt(), 3);
+    ASSERT_EQ(objs.sub(1).sub("b").asInt(), 4);
+    ASSERT_EQ(objs.sub(2).asInt(), 5);
+}
+
+TEST_F(arrStelaTest, namedDefInsideAnonymousDefMatchesTheOneLineDef) {
+    // the same rule a one-line def outside an array already has.
+    tstr<stela> root = stelaParser().parse("def pos: x := 1, def inner: y := 2, z := 3\n");
+    ASSERT_TRUE(root);
+    ASSERT_EQ(root->sub("pos").sub("inner").sub("z").asInt(), 3);
+
+    root = stelaParser().parse("objs := {def: def a: def b: x := 1, y := 2, def c:}\n");
+    ASSERT_TRUE(root);
+    stela& b = root->sub("objs").sub(0).sub("a").sub("b");
+    ASSERT_EQ(b.len(), 3);
+    ASSERT_EQ(b.sub("y").asInt(), 2);
+    ASSERT_TRUE(b.sub("c").cast<defStela>());
+    ASSERT_EQ(b.sub("c").len(), 0);
+}
+
+TEST_F(arrStelaTest, fieldAfterAnArrayValueStaysInItsDef) {
+    // an array closes with its brace, so only a def can be the nearest one.
+    tstr<stela> root = stelaParser().parse("objs := {def: c := {def: e := 3}, f := 4}\n");
+    ASSERT_TRUE(root);
+    stela& first = root->sub("objs").sub(0);
+    ASSERT_EQ(first.sub("f").asInt(), 4);
+    ASSERT_EQ(first.sub("c").sub(0).len(), 1);
+}
+
+TEST_F(arrStelaTest, namedDefInArrayNeedsAnAnonymousDef) {
+    enablesZone logs(false);
+    ASSERT_FALSE(stelaParser().parse("objs := {5, def p: a := 1}\n"));
+    ASSERT_FALSE(stelaParser().parse("objs := {def: a := 1, def p}\n"));
+}
+
+TEST_F(arrStelaTest, writeNamedDefInsideAnonymousDef) {
+    const std::string script = "objs := {def: a := 1, def inner: y := 2, z := 3, def: def e:, def: b := 4}\n";
+    tstr<stela> root = stelaParser().parse(script);
+    ASSERT_TRUE(root);
+    ASSERT_EQ(stelaWriter().write(*root), script);
+}
+
 TEST_F(arrStelaTest, writeAnonymousDefsInline) {
     const std::string script = "objs := {def: a := 1, b := \"x\", def:, def: c := {1, 2}, d := {def: e := 3}}\n";
     tstr<stela> root = stelaParser().parse(script);

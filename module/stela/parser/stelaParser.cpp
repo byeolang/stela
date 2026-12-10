@@ -198,7 +198,12 @@ namespace by {
             return &arr;
         }
 
-        last.put(field);
+        // like a dangling else, a field goes to the nearest def: a one-line def nested at the end
+        // of a `def:` takes whatever follows it.
+        defStela* to = &last;
+        while(defStela* inner = to->len() ? to->sub(to->len() - 1).cast<defStela>() : nullptr)
+            to = inner;
+        to->put(field);
         return &arr;
     }
 

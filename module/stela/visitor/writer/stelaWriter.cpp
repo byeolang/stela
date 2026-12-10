@@ -42,7 +42,10 @@ namespace by {
     nbool me::onVisit(const stelaVisitInfo& i, defStela& it) {
         WHEN(it.isRoot()) .ret(true); // writer need to omit `def` keyword for root element.
         if(_isElem(i.parent)) {
-            _ss << (it.len() ? "def: " : "def:");
+            // only an element itself goes without a name: a def nested in it keeps one.
+            if(!i.parent->cast<arrStela>()) _ss << "def " << it.getName() << ":";
+            else _ss << "def:";
+            if(it.len()) _ss << " ";
             return true;
         }
 
